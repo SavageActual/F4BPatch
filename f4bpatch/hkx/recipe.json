@@ -1,0 +1,738 @@
+{
+ "classes": {
+  "BGSGamebryoSequenceGenerator": {
+   "base": "hkbGenerator",
+   "own": "4cda5361c0ff6363",
+   "size": 192
+  },
+  "BSAssignVariablesModifier": {
+   "base": "hkbModifier",
+   "own": "b60d60fc8b4dc02f",
+   "size": 288
+  },
+  "BSBehaviorGraphSwapGenerator": {
+   "base": "hkbGenerator",
+   "own": "acd382b99686f488",
+   "size": 160
+  },
+  "BSBoneSwitchGenerator": {
+   "base": "hkbGenerator",
+   "own": "11eb3d1ef7cc60d7",
+   "size": 176
+  },
+  "BSBoneSwitchGeneratorBoneData": {
+   "base": "hkbBindable",
+   "own": "48758c590700913f",
+   "size": 64
+  },
+  "BSCyclicBlendTransitionGenerator": {
+   "base": "hkbGenerator",
+   "own": "7a9fb6b4de5a91a0",
+   "size": 288
+  },
+  "BSDirectAtCapturePoseModifier": {
+   "base": "hkbModifier",
+   "own": "afa41d59d633c589",
+   "size": 96
+  },
+  "BSDirectAtModifier": {
+   "base": "hkbModifier",
+   "own": "469fab8516fc0265",
+   "size": 432
+  },
+  "BSEventEveryNEventsModifier": {
+   "base": "hkbModifier",
+   "own": "24fda0c598000bae",
+   "size": 144
+  },
+  "BSEventOnDeactivateModifier": {
+   "base": "hkbModifier",
+   "own": "f5b3f14ed98b2751",
+   "size": 112
+  },
+  "BSEventOnFalseToTrueModifier": {
+   "base": "hkbModifier",
+   "own": "857a473fd34bcd57",
+   "size": 176
+  },
+  "BSGetTimeStepModifier": {
+   "base": "hkbModifier",
+   "own": "1bd66ef8f1a56246",
+   "size": 96
+  },
+  "BSInterpValueModifier": {
+   "base": "hkbModifier",
+   "own": "a454eb3e2c042487",
+   "size": 112
+  },
+  "BSIsActiveModifier": {
+   "base": "hkbModifier",
+   "own": "e7ac214357cf6368",
+   "size": 112
+  },
+  "BSLimbCycleModifier": {
+   "base": "hkbModifier",
+   "own": "b8c458eb82650f12",
+   "size": 176
+  },
+  "BSLookAtCapturePoseModifier": {
+   "base": "hkbModifier",
+   "own": "afa41d59d633c589",
+   "size": 96
+  },
+  "BSLookAtModifier": {
+   "base": "hkbModifier",
+   "own": "733dceb3c01eed7e",
+   "size": 816
+  },
+  "BSModifyOnceModifier": {
+   "base": "hkbModifier",
+   "own": "b38fe85a21e72188",
+   "size": 128
+  },
+  "BSOffsetAnimationGenerator": {
+   "base": "hkbGenerator",
+   "own": "4a679c2ce765bca5",
+   "size": 240
+  },
+  "BSPassByTargetTriggerModifier": {
+   "base": "hkbModifier",
+   "own": "fdb20c9a527009d2",
+   "size": 176
+  },
+  "BSRagdollContactListenerModifier": {
+   "base": "hkbModifier",
+   "own": "93dfbcd52ef917f5",
+   "size": 128
+  },
+  "BSRandomAlarmModifier": {
+   "base": "hkbModifier",
+   "own": "a922092be0c7ccee",
+   "size": 128
+  },
+  "BSReverseSpineTwistModifier": {
+   "base": "hkbModifier",
+   "own": "e624835432e111f5",
+   "size": 256
+  },
+  "BSRootTwistModifier": {
+   "base": "hkbModifier",
+   "own": "af4c19f6508a8814",
+   "size": 144
+  },
+  "BSSpeedSamplerModifier": {
+   "base": "hkbModifier",
+   "own": "d51056bad0fcbf6f",
+   "size": 112
+  },
+  "BSTimerModifier": {
+   "base": "hkbModifier",
+   "own": "cb847200d22c14de",
+   "size": 128
+  },
+  "BSTweenerModifier": {
+   "base": "hkbModifier",
+   "own": "b09adb09bb7629d1",
+   "size": 208
+  },
+  "BSiStateTaggingGenerator": {
+   "base": "hkbGenerator",
+   "own": "db689a5c71ac3390",
+   "size": 160
+  },
+  "DynamicAnimationTaggingGenerator": {
+   "base": "hkbGenerator",
+   "own": "acd382b99686f488",
+   "size": 160
+  },
+  "hkReferencedObject": {
+   "base": null,
+   "own": "2952473dc0c7a1f2"
+  },
+  "hkRootLevelContainer": {
+   "base": null,
+   "own": "6d32725ab957498f",
+   "size": 16
+  },
+  "hkbBehaviorGraph": {
+   "base": "hkbGenerator",
+   "own": "4106df5d255a2ee7",
+   "size": 432
+  },
+  "hkbBehaviorGraphData": {
+   "base": "hkReferencedObject",
+   "own": "27f1a492cde4a6bc",
+   "size": 112
+  },
+  "hkbBehaviorGraphStringData": {
+   "base": "hkReferencedObject",
+   "own": "a2597310cf8794d5",
+   "size": 80
+  },
+  "hkbBehaviorReferenceGenerator": {
+   "base": "hkbGenerator",
+   "own": "6ce8d746dbe33e3c",
+   "size": 160
+  },
+  "hkbBindable": {
+   "base": "hkReferencedObject",
+   "own": "091cb6141b2cc8cb"
+  },
+  "hkbBlenderGenerator": {
+   "base": "hkbGenerator",
+   "own": "7b8d9112493392bc",
+   "size": 224
+  },
+  "hkbBlenderGeneratorChild": {
+   "base": "hkbBindable",
+   "own": "c2e739442685ceb7",
+   "size": 80
+  },
+  "hkbBlendingTransitionEffect": {
+   "base": "hkbTransitionEffect",
+   "own": "b02d001c3d4f5d93",
+   "size": 320
+  },
+  "hkbBoneIndexArray": {
+   "base": "hkbBindable",
+   "own": "5e1719abba0244f6",
+   "size": 64
+  },
+  "hkbBoneWeightArray": {
+   "base": "hkbBindable",
+   "own": "7f2491ecfb94f4d9",
+   "size": 64
+  },
+  "hkbCharacterData": {
+   "base": "hkReferencedObject",
+   "own": "af1ed76a50de0fde",
+   "size": 240
+  },
+  "hkbCharacterStringData": {
+   "base": "hkReferencedObject",
+   "own": "823ac4990fa12d3e",
+   "size": 224
+  },
+  "hkbClipGenerator": {
+   "base": "hkbGenerator",
+   "own": "4ddf03fdce845fc6",
+   "size": 352
+  },
+  "hkbClipTriggerArray": {
+   "base": "hkReferencedObject",
+   "own": "b009289d0e9bc7ab",
+   "size": 32
+  },
+  "hkbDampingModifier": {
+   "base": "hkbModifier",
+   "own": "b9b5e5f4ca776416",
+   "size": 192
+  },
+  "hkbEvaluateExpressionModifier": {
+   "base": "hkbModifier",
+   "own": "0d8b2f7e8f74d063",
+   "size": 128
+  },
+  "hkbEventDrivenModifier": {
+   "base": "hkbModifierWrapper",
+   "own": "c7c2bd576618e0ec",
+   "size": 112
+  },
+  "hkbEventRangeDataArray": {
+   "base": "hkReferencedObject",
+   "own": "1f77fd635330f7aa",
+   "size": 32
+  },
+  "hkbEventsFromRangeModifier": {
+   "base": "hkbModifier",
+   "own": "04540a7f7c95910a",
+   "size": 128
+  },
+  "hkbExpressionCondition": {
+   "base": "hkReferencedObject",
+   "own": "1e8d2e8efa41a5b6",
+   "size": 32
+  },
+  "hkbExpressionDataArray": {
+   "base": "hkReferencedObject",
+   "own": "4e53dce705e8c8c3",
+   "size": 32
+  },
+  "hkbFootIkControlsModifier": {
+   "base": "hkbModifier",
+   "own": "0902ce3bbfb06afd",
+   "size": 224
+  },
+  "hkbFootIkDriverInfo": {
+   "base": "hkReferencedObject",
+   "own": "7cc9c61109c52325",
+   "size": 80
+  },
+  "hkbGenerator": {
+   "base": "hkbNode",
+   "own": "3d6e415d7a892872"
+  },
+  "hkbGeneratorTransitionEffect": {
+   "base": "hkbTransitionEffect",
+   "own": "5095282a787558c5",
+   "size": 224
+  },
+  "hkbGetHandleOnBoneModifier": {
+   "base": "hkbModifier",
+   "own": "ce46ae9b86953588",
+   "size": 112
+  },
+  "hkbGetUpModifier": {
+   "base": "hkbModifier",
+   "own": "c0c8c8915a147e83",
+   "size": 144
+  },
+  "hkbHandIkControlsModifier": {
+   "base": "hkbModifier",
+   "own": "b1dac7b38fad6066",
+   "size": 112
+  },
+  "hkbHandIkDriverInfo": {
+   "base": "hkReferencedObject",
+   "own": "840885281429ee51",
+   "size": 48
+  },
+  "hkbJigglerGroup": {
+   "base": "hkbBindable",
+   "own": "baa39b55c7ef74ff",
+   "size": 96
+  },
+  "hkbJigglerModifier": {
+   "base": "hkbModifier",
+   "own": "31770488c9d531be",
+   "size": 160
+  },
+  "hkbKeyframeBonesModifier": {
+   "base": "hkbModifier",
+   "own": "a71b926ac5d63eee",
+   "size": 112
+  },
+  "hkbLayer": {
+   "base": "hkbBindable",
+   "own": "5cf7685e10cc60b9",
+   "size": 96
+  },
+  "hkbLayerGenerator": {
+   "base": "hkbGenerator",
+   "own": "063b4750a171c191",
+   "size": 192
+  },
+  "hkbManualSelectorGenerator": {
+   "base": "hkbGenerator",
+   "own": "1c2148451a16657c",
+   "size": 208
+  },
+  "hkbMirrorModifier": {
+   "base": "hkbModifier",
+   "own": "c5a6170759f4fcba",
+   "size": 96
+  },
+  "hkbMirroredSkeletonInfo": {
+   "base": "hkReferencedObject",
+   "own": "4085e3a677cbaecd",
+   "size": 64
+  },
+  "hkbModifier": {
+   "base": "hkbNode",
+   "own": "ba7db555be896d68"
+  },
+  "hkbModifierGenerator": {
+   "base": "hkbGenerator",
+   "own": "c9b94010e047c5a6",
+   "size": 160
+  },
+  "hkbModifierList": {
+   "base": "hkbModifier",
+   "own": "9413f9248edcf000",
+   "size": 112
+  },
+  "hkbModifierWrapper": {
+   "base": "hkbModifier",
+   "own": "8f3ad3c60c408f12"
+  },
+  "hkbNode": {
+   "base": "hkbBindable",
+   "own": "62d7a0ee858d1981"
+  },
+  "hkbPoseMatchingGenerator": {
+   "base": "hkbBlenderGenerator",
+   "own": "3017eaa3db49dd1f",
+   "size": 304
+  },
+  "hkbPoweredRagdollControlsModifier": {
+   "base": "hkbModifier",
+   "own": "2bdb9e72c418e8ff",
+   "size": 160
+  },
+  "hkbProjectData": {
+   "base": "hkReferencedObject",
+   "own": "f6fdadb2cd181b69",
+   "size": 48
+  },
+  "hkbProjectStringData": {
+   "base": "hkReferencedObject",
+   "own": "6ba9b644242c1e81",
+   "size": 128
+  },
+  "hkbReferencePoseGenerator": {
+   "base": "hkbGenerator",
+   "own": null,
+   "size": 144
+  },
+  "hkbRigidBodyRagdollControlsModifier": {
+   "base": "hkbModifier",
+   "own": "a447d4aedf0d031c",
+   "size": 176
+  },
+  "hkbStateMachine": {
+   "base": "hkbGenerator",
+   "own": "fee03ed288282be0",
+   "size": 336
+  },
+  "hkbStateMachineEventPropertyArray": {
+   "base": "hkReferencedObject",
+   "own": "177fe83014788934",
+   "size": 32
+  },
+  "hkbStateMachineStateInfo": {
+   "base": "hkbBindable",
+   "own": "91eb8d0e97dfa902",
+   "size": 128
+  },
+  "hkbStateMachineTransitionInfoArray": {
+   "base": "hkReferencedObject",
+   "own": "3e5d0614409f9546",
+   "size": 48
+  },
+  "hkbStringCondition": {
+   "base": "hkReferencedObject",
+   "own": "78a2b5f869e14194",
+   "size": 32
+  },
+  "hkbStringEventPayload": {
+   "base": "hkReferencedObject",
+   "own": "ac5541d1c5fc5c83",
+   "size": 32
+  },
+  "hkbTimerModifier": {
+   "base": "hkbModifier",
+   "own": "23e9ce16418389ca",
+   "size": 128
+  },
+  "hkbTransitionEffect": {
+   "base": "hkbGenerator",
+   "own": "8adcb259712204d9"
+  },
+  "hkbTwistModifier": {
+   "base": "hkbModifier",
+   "own": "8cbd51270e7c0d03",
+   "size": 160
+  },
+  "hkbVariableBindingSet": {
+   "base": "hkReferencedObject",
+   "own": "de5d49d3bc454868",
+   "size": 48
+  },
+  "hkbVariableValueSet": {
+   "base": "hkReferencedObject",
+   "own": "af163d0d79132312",
+   "size": 64
+  }
+ },
+ "format": 2,
+ "signatures": {
+  "BGSGamebryoSequenceGenerator": 1315999670,
+  "BSAssignVariablesModifier": 1688652296,
+  "BSBehaviorGraphSwapGenerator": 3882037649,
+  "BSBoneSwitchGenerator": 1158661470,
+  "BSBoneSwitchGeneratorBoneData": 158841092,
+  "BSCyclicBlendTransitionGenerator": 2252347697,
+  "BSDirectAtCapturePoseModifier": 279175723,
+  "BSDirectAtModifier": 3450167352,
+  "BSEventEveryNEventsModifier": 52490101,
+  "BSEventOnDeactivateModifier": 3333956706,
+  "BSEventOnFalseToTrueModifier": 2451231141,
+  "BSGetTimeStepModifier": 1446252880,
+  "BSInterpValueModifier": 1276176694,
+  "BSIsActiveModifier": 1542583759,
+  "BSLimbCycleModifier": 873708224,
+  "BSLookAtCapturePoseModifier": 279175723,
+  "BSLookAtModifier": 1493279613,
+  "BSModifyOnceModifier": 351303122,
+  "BSOffsetAnimationGenerator": 533217702,
+  "BSPassByTargetTriggerModifier": 3835036335,
+  "BSRagdollContactListenerModifier": 2121098953,
+  "BSRandomAlarmModifier": 1427106865,
+  "BSReverseSpineTwistModifier": 4236959450,
+  "BSRootTwistModifier": 3418404964,
+  "BSSpeedSamplerModifier": 1796914151,
+  "BSTimerModifier": 2456223660,
+  "BSTweenerModifier": 4262108340,
+  "BSiStateTaggingGenerator": 3375540266,
+  "DynamicAnimationTaggingGenerator": 3882037649,
+  "hkClass": 869540739,
+  "hkClassEnum": 2318797263,
+  "hkClassEnumItem": 3463416428,
+  "hkClassMember": 2968495897,
+  "hkRootLevelContainer": 661831966,
+  "hkbBehaviorGraph": 4260214843,
+  "hkbBehaviorGraphData": 2423947810,
+  "hkbBehaviorGraphStringData": 466779960,
+  "hkbBehaviorReferenceGenerator": 357552042,
+  "hkbBlenderGenerator": 3460677768,
+  "hkbBlenderGeneratorChild": 3009134547,
+  "hkbBlendingTransitionEffect": 350571612,
+  "hkbBoneIndexArray": 1025963045,
+  "hkbBoneWeightArray": 748377937,
+  "hkbCharacterData": 4274285599,
+  "hkbCharacterStringData": 194873938,
+  "hkbClipGenerator": 223136246,
+  "hkbClipTriggerArray": 4149726566,
+  "hkbDampingModifier": 1755651333,
+  "hkbEvaluateExpressionModifier": 1245365321,
+  "hkbEventDrivenModifier": 904869227,
+  "hkbEventRangeDataArray": 2203069485,
+  "hkbEventsFromRangeModifier": 3387746053,
+  "hkbExpressionCondition": 2024183078,
+  "hkbExpressionDataArray": 515884759,
+  "hkbFootIkControlsModifier": 4030282322,
+  "hkbFootIkDriverInfo": 4154213021,
+  "hkbGeneratorTransitionEffect": 1142984455,
+  "hkbGetHandleOnBoneModifier": 1881908988,
+  "hkbGetUpModifier": 2219940448,
+  "hkbHandIkControlsModifier": 220736967,
+  "hkbHandIkDriverInfo": 1051412465,
+  "hkbJigglerGroup": 2578532705,
+  "hkbJigglerModifier": 471212973,
+  "hkbKeyframeBonesModifier": 1313198327,
+  "hkbLayer": 689349187,
+  "hkbLayerGenerator": 3034629423,
+  "hkbManualSelectorGenerator": 4007187917,
+  "hkbMirrorModifier": 3018796773,
+  "hkbMirroredSkeletonInfo": 2668823854,
+  "hkbModifierGenerator": 3298426014,
+  "hkbModifierList": 233657932,
+  "hkbPoseMatchingGenerator": 2997496194,
+  "hkbPoweredRagdollControlsModifier": 1377964491,
+  "hkbProjectData": 909906265,
+  "hkbProjectStringData": 3389571770,
+  "hkbReferencePoseGenerator": 3155506926,
+  "hkbRigidBodyRagdollControlsModifier": 3083075197,
+  "hkbStateMachine": 2777246671,
+  "hkbStateMachineEventPropertyArray": 1905622061,
+  "hkbStateMachineStateInfo": 970417939,
+  "hkbStateMachineTransitionInfoArray": 1883904431,
+  "hkbStringCondition": 2482243061,
+  "hkbStringEventPayload": 3747604116,
+  "hkbTimerModifier": 2021705186,
+  "hkbTwistModifier": 2564170684,
+  "hkbVariableBindingSet": 3913478969,
+  "hkbVariableValueSet": 3948903973
+ },
+ "struct_paths": {
+  "BGSGamebryoSequenceGenerator|partitionInfo": "hkbGeneratorPartitionInfo",
+  "BSBehaviorGraphSwapGenerator|partitionInfo": "hkbGeneratorPartitionInfo",
+  "BSBoneSwitchGenerator|partitionInfo": "hkbGeneratorPartitionInfo",
+  "BSCyclicBlendTransitionGenerator|EventToCrossBlend": "hkbEventProperty",
+  "BSCyclicBlendTransitionGenerator|EventToFreezeBlendValue": "hkbEventProperty",
+  "BSCyclicBlendTransitionGenerator|TransitionInEvent": "hkbEventProperty",
+  "BSCyclicBlendTransitionGenerator|TransitionOutEvent": "hkbEventProperty",
+  "BSCyclicBlendTransitionGenerator|partitionInfo": "hkbGeneratorPartitionInfo",
+  "BSEventEveryNEventsModifier|eventToCheckFor": "hkbEventProperty",
+  "BSEventEveryNEventsModifier|eventToSend": "hkbEventProperty",
+  "BSEventOnDeactivateModifier|event": "hkbEventProperty",
+  "BSEventOnFalseToTrueModifier|EventToSend1": "hkbEventProperty",
+  "BSEventOnFalseToTrueModifier|EventToSend2": "hkbEventProperty",
+  "BSEventOnFalseToTrueModifier|EventToSend3": "hkbEventProperty",
+  "BSLimbCycleModifier|EventCycleLeft": "hkbEventProperty",
+  "BSLimbCycleModifier|EventCycleReset": "hkbEventProperty",
+  "BSLimbCycleModifier|EventCycleRight": "hkbEventProperty",
+  "BSLookAtModifier|bones": "BSLookAtModifierBone",
+  "BSLookAtModifier|eyeBones": "BSLookAtModifierBone",
+  "BSLookAtModifier|rootBone": "BSLookAtModifierBone",
+  "BSLookAtModifier|targetOutOfLimitEvent": "hkbEventProperty",
+  "BSOffsetAnimationGenerator|partitionInfo": "hkbGeneratorPartitionInfo",
+  "BSPassByTargetTriggerModifier|triggerEvent": "hkbEventProperty",
+  "BSRagdollContactListenerModifier|contactEvent": "hkbEventProperty",
+  "BSRandomAlarmModifier|alarmEvent": "hkbEventProperty",
+  "BSReverseSpineTwistModifier|SpringZ": "BSReverseSpineTwistModifierSpring",
+  "BSTimerModifier|alarmEvent": "hkbEventProperty",
+  "BSiStateTaggingGenerator|partitionInfo": "hkbGeneratorPartitionInfo",
+  "DynamicAnimationTaggingGenerator|partitionInfo": "hkbGeneratorPartitionInfo",
+  "hkRootLevelContainer|namedVariants": "hkRootLevelContainerNamedVariant",
+  "hkbBehaviorGraphData|characterPropertyInfos": "hkbVariableInfo",
+  "hkbBehaviorGraphData|eventInfos": "hkbEventInfo",
+  "hkbBehaviorGraphData|variableBounds": "hkbVariableBounds",
+  "hkbBehaviorGraphData|variableInfos": "hkbVariableInfo",
+  "hkbBehaviorGraph|partitionInfo": "hkbGeneratorPartitionInfo",
+  "hkbBehaviorReferenceGenerator|partitionInfo": "hkbGeneratorPartitionInfo",
+  "hkbBlenderGenerator|partitionInfo": "hkbGeneratorPartitionInfo",
+  "hkbBlendingTransitionEffect|partitionInfo": "hkbGeneratorPartitionInfo",
+  "hkbCharacterDataCharacterControllerInfo|rigidBodySetup": "hkbRigidBodySetup",
+  "hkbCharacterData|characterControllerSetup": "hkbCharacterDataCharacterControllerInfo",
+  "hkbCharacterData|characterPropertyInfos": "hkbVariableInfo",
+  "hkbCharacterStringData|animationBundleFilenameData": "hkbAssetBundleStringData",
+  "hkbCharacterStringData|animationBundleNameData": "hkbAssetBundleStringData",
+  "hkbCharacterStringData|boneAttachmentNames": "hkbCharacterStringDataFileNameMeshNamePair",
+  "hkbCharacterStringData|skinNames": "hkbCharacterStringDataFileNameMeshNamePair",
+  "hkbClipGenerator|partitionInfo": "hkbGeneratorPartitionInfo",
+  "hkbClipTriggerArray|triggers": "hkbClipTrigger",
+  "hkbClipTrigger|event": "hkbEventProperty",
+  "hkbEventRangeDataArray|eventData": "hkbEventRangeData",
+  "hkbEventRangeData|event": "hkbEventProperty",
+  "hkbExpressionDataArray|expressionsData": "hkbExpressionData",
+  "hkbFootIkControlData|gains": "hkbFootIkGains",
+  "hkbFootIkControlsModifierLeg|ungroundedEvent": "hkbEventProperty",
+  "hkbFootIkControlsModifier|controlData": "hkbFootIkControlData",
+  "hkbFootIkControlsModifier|legs": "hkbFootIkControlsModifierLeg",
+  "hkbFootIkDriverInfo|legs": "hkbFootIkDriverInfoLeg",
+  "hkbGeneratorTransitionEffect|partitionInfo": "hkbGeneratorPartitionInfo",
+  "hkbGenerator|partitionInfo": "hkbGeneratorPartitionInfo",
+  "hkbHandIkControlsModifierHand|controlData": "hkbHandIkControlData",
+  "hkbHandIkControlsModifier|hands": "hkbHandIkControlsModifierHand",
+  "hkbHandIkDriverInfo|hands": "hkbHandIkDriverInfoHand",
+  "hkbKeyframeBonesModifier|keyframeInfo": "hkbKeyframeBonesModifierKeyframeInfo",
+  "hkbLayerGenerator|partitionInfo": "hkbGeneratorPartitionInfo",
+  "hkbManualSelectorGenerator|partitionInfo": "hkbGeneratorPartitionInfo",
+  "hkbModifierGenerator|partitionInfo": "hkbGeneratorPartitionInfo",
+  "hkbPoseMatchingGenerator|partitionInfo": "hkbGeneratorPartitionInfo",
+  "hkbPoweredRagdollControlsModifier|controlData": "hkbPoweredRagdollControlData",
+  "hkbPoweredRagdollControlsModifier|worldFromModelModeData": "hkbWorldFromModelModeData",
+  "hkbReferencePoseGenerator|partitionInfo": "hkbGeneratorPartitionInfo",
+  "hkbRigidBodyRagdollControlData|keyFrameControlData": "hkaKeyFrameHierarchyUtilityControlData",
+  "hkbRigidBodyRagdollControlsModifier|controlData": "hkbRigidBodyRagdollControlData",
+  "hkbRigidBodySetup|shapeSetup": "hkbShapeSetup",
+  "hkbStateMachineEventPropertyArray|events": "hkbEventProperty2",
+  "hkbStateMachineTransitionInfoArray|transitions": "hkbStateMachineTransitionInfo",
+  "hkbStateMachineTransitionInfo|initiateInterval": "hkbStateMachineTimeInterval",
+  "hkbStateMachineTransitionInfo|triggerInterval": "hkbStateMachineTimeInterval",
+  "hkbStateMachine|eventToSendWhenStateOrTransitionChanges": "hkbEvent",
+  "hkbStateMachine|partitionInfo": "hkbGeneratorPartitionInfo",
+  "hkbTimerModifier|alarmEvent": "hkbEventProperty",
+  "hkbTransitionEffect|partitionInfo": "hkbGeneratorPartitionInfo",
+  "hkbVariableBindingSet|bindings": "hkbVariableBindingSetBinding",
+  "hkbVariableBounds|max": "hkbVariableValue",
+  "hkbVariableBounds|min": "hkbVariableValue",
+  "hkbVariableInfo|role": "hkbRoleAttribute",
+  "hkbVariableValueSet|wordVariableValues": "hkbVariableValue"
+ },
+ "structs": {
+  "BSLookAtModifierBone": {
+   "table": "3866c82c4d361b31"
+  },
+  "BSReverseSpineTwistModifierSpring": {
+   "align": 4,
+   "opaque": true,
+   "size": 24,
+   "table": null
+  },
+  "hkRootLevelContainerNamedVariant": {
+   "table": "3843ea0cdb8fb76a"
+  },
+  "hkaKeyFrameHierarchyUtilityControlData": {
+   "table": "bd0775142719439d"
+  },
+  "hkbAssetBundleStringData": {
+   "table": "226373be705ef28b"
+  },
+  "hkbCharacterDataCharacterControllerInfo": {
+   "table": "ae8e71576e51fcaf"
+  },
+  "hkbCharacterStringDataFileNameMeshNamePair": {
+   "table": "dcd6c53f566f4351"
+  },
+  "hkbClipTrigger": {
+   "table": "756ddba484f39150"
+  },
+  "hkbEvent": {
+   "size": 24,
+   "table": "2c281ec9e306adbf"
+  },
+  "hkbEventInfo": {
+   "table": "e62fab037e7385b3"
+  },
+  "hkbEventProperty": {
+   "table": "2c281ec9e306adbf"
+  },
+  "hkbEventProperty2": {
+   "table": "2c281ec9e306adbf"
+  },
+  "hkbEventRangeData": {
+   "table": "26a74d9adbada8d3"
+  },
+  "hkbExpressionData": {
+   "table": "a7965033de903a8f"
+  },
+  "hkbFootIkControlData": {
+   "table": "a20d9fdca931e034"
+  },
+  "hkbFootIkControlsModifierLeg": {
+   "table": "151aa32c5cadff57"
+  },
+  "hkbFootIkDriverInfoLeg": {
+   "table": "6f63ef016f7a9fa8"
+  },
+  "hkbFootIkGains": {
+   "table": "5a09c0d1b31f10bd"
+  },
+  "hkbGeneratorPartitionInfo": {
+   "align": 4,
+   "opaque": true,
+   "size": 40,
+   "table": null
+  },
+  "hkbHandIkControlData": {
+   "table": "e7343b8cbca4205d"
+  },
+  "hkbHandIkControlsModifierHand": {
+   "table": "bbf69b62d4c84396"
+  },
+  "hkbHandIkDriverInfoHand": {
+   "table": "238e0bc74bc4502b"
+  },
+  "hkbKeyframeBonesModifierKeyframeInfo": {
+   "table": "fc8192bbf7b81646"
+  },
+  "hkbPoweredRagdollControlData": {
+   "table": "919f748ae54a32e9"
+  },
+  "hkbRigidBodyRagdollControlData": {
+   "table": "7292e9b0d79a5679"
+  },
+  "hkbRigidBodySetup": {
+   "table": "3beedcd2f8c21c90"
+  },
+  "hkbRoleAttribute": {
+   "table": "1800456757dc5f23"
+  },
+  "hkbShapeSetup": {
+   "table": "043097424d8fdb6f"
+  },
+  "hkbStateMachineTimeInterval": {
+   "table": "88db0d1fd505f4f3"
+  },
+  "hkbStateMachineTransitionInfo": {
+   "table": "ca3b671f4391682f"
+  },
+  "hkbVariableBindingSetBinding": {
+   "table": "3f0edcfa3e9e8e04"
+  },
+  "hkbVariableBounds": {
+   "table": "520d0c3ad89dbeb9"
+  },
+  "hkbVariableInfo": {
+   "table": "31dae8e976639d00"
+  },
+  "hkbVariableValue": {
+   "table": "c3e4ad2ea9c854b2"
+  },
+  "hkbWorldFromModelModeData": {
+   "table": "2ecaf2e137d7fa65"
+  }
+ }
+}

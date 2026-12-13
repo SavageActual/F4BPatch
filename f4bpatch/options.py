@@ -31,6 +31,8 @@ class Options:
     export_patches: bool = False       # also write each mod's .f4bpatch.json
     keep_xml: bool = False             # keep merged .xml next to packed .hkx
     # tools / sources
+    converter: str = "native"          # native (built in) | hkxpack
+    game_dir: str = ""                 # Fallout 4 folder (Fallout4.exe gives Havok layouts)
     hkxpack: str = ""
     java: str = "java"
     ba2_filter: str = "\\behaviors\\;\\characters\\;project"

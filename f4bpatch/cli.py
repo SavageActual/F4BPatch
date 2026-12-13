@@ -1,11 +1,16 @@
-"""f4bpatch command line (the desktop UI is F4BPatch.exe).
+r"""f4bpatch command line (the desktop UI is F4BPatch.exe).
 
   merge   --base VANILLA --mod A [--mod B | --patch P.f4bpatch.json ...] -o OUT
   run     --vanilla (GAME_DATA | VANILLA_MESHES) (--mods M1 M2 ... | --mo2 INSTANCE --profile P)
           -o OUT_MESHES
   extract --base VANILLA --mod A -o A.f4bpatch.json
   ba2     --data GAME_DATA -o FOLDER           (pull vanilla behaviours out of the archives)
+  unpack  FILE.hkx|FOLDER [-o OUT]              (.hkx -> .xml, built-in converter)
+  pack    FILE.xml|FOLDER [-o OUT]              (.xml -> .hkx, built-in converter)
   check   FILE                                  (round-trip + table summary)
+
+.hkx files are read and written by the built-in converter, which takes Havok's class
+layouts from your own Fallout4.exe: pass --game "C:\...\Fallout 4" (or the Data folder).
 
 Mods are listed lowest priority first, like the left pane of Mod Organizer 2.
 """
@@ -20,7 +25,7 @@ from . import ba2, mo2
 from .driver import Converter, load_sym, merge_files, run, text_report
 from .merge import extract
 from .options import CONFLICT_POLICIES, Options
-from .symbolic import from_symbolic
+from .symbolic import from_symbolic, to_symbolic
 
 
 class _Ordered(argparse.Action):
@@ -30,10 +35,18 @@ class _Ordered(argparse.Action):
         ns.sources = lst
 
 
+def _tools(g):
+    g.add_argument("--game", default="", help="Fallout 4 folder or Data folder (built-in converter)")
+    g.add_argument("--converter", choices=["native", "hkxpack"], default="native")
+    g.add_argument("--hkxpack", default="", help="hkxpack-cli.jar (only for --converter hkxpack "
+                                                 "or as a fallback)")
+    g.add_argument("--java", default="java")
+    g.add_argument("--cache", default="", help="cache folder")
+
+
 def _common(p):
     g = p.add_argument_group("options")
-    g.add_argument("--hkxpack", default="", help="path to hkxpack-cli.jar (for .hkx files)")
-    g.add_argument("--java", default="java")
+    _tools(g)
     g.add_argument("--policy", choices=list(CONFLICT_POLICIES), default="later",
                    help="conflict policy (default: later mod wins)")
     g.add_argument("--resolve", action="append", default=[], metavar="GRAPH::WHERE=MOD",
@@ -62,7 +75,7 @@ def _opts(a, **kw) -> Options:
                    honour_reorder=not a.no_reorder, prune_removed=a.prune,
                    extra_event_fields=a.event_field, extra_var_fields=a.var_field,
                    resolutions=res, hkxpack=a.hkxpack, java=a.java, keep_xml=a.keep_xml,
-                   **kw)
+                   game_dir=a.game, converter=a.converter, cache_dir=a.cache, **kw)
 
 
 def main(argv=None):
@@ -102,10 +115,15 @@ def main(argv=None):
     b.add_argument("-o", "--out", required=True, type=Path)
     b.add_argument("--filter", default=Options().ba2_filter)
 
+    for name, hlp in (("unpack", ".hkx -> .xml"), ("pack", ".xml -> .hkx")):
+        u = sub.add_parser(name, help=hlp)
+        u.add_argument("src", type=Path, help="a file or a folder (searched recursively)")
+        u.add_argument("-o", "--out", type=Path, help="output file or folder")
+        _tools(u.add_argument_group("options"))
+
     c = sub.add_parser("check", help="parse, round-trip and summarise one graph")
     c.add_argument("file", type=Path)
-    c.add_argument("--hkxpack", default="")
-    c.add_argument("--java", default="java")
+    _tools(c.add_argument_group("options"))
 
     a = ap.parse_args(argv)
 
@@ -147,12 +165,41 @@ def main(argv=None):
         print(f"{n} files extracted to {a.out}")
         return 0
 
+    if a.cmd in ("unpack", "pack"):
+        conv = Converter(Options(hkxpack=a.hkxpack, java=a.java, game_dir=a.game,
+                                 converter=a.converter, cache_dir=a.cache), game_hint=a.src)
+        src_ext, dst_ext = (".hkx", ".xml") if a.cmd == "unpack" else (".xml", ".hkx")
+        if a.src.is_dir():
+            files = [p for p in a.src.rglob("*") if p.suffix.lower() == src_ext]
+            out_root = a.out or a.src
+            pairs = [(p, out_root / p.relative_to(a.src).with_suffix(dst_ext)) for p in files]
+        else:
+            pairs = [(a.src, a.out or a.src.with_suffix(dst_ext))]
+        failed = 0
+        for src, dst in pairs:
+            try:
+                conv.save(conv.load(src), dst)
+                print(f"{src} -> {dst}")
+            except Exception as e:  # keep going over a folder
+                failed += 1
+                print(f"FAILED {src}: {e}")
+        print(f"{len(pairs) - failed} converted, {failed} failed")
+        return 1 if failed else 0
+
     if a.cmd == "check":
-        g = load_sym(a.file, Converter(Options(hkxpack=a.hkxpack, java=a.java)))
+        conv = Converter(Options(hkxpack=a.hkxpack, java=a.java, game_dir=a.game,
+                                 converter=a.converter, cache_dir=a.cache), game_hint=a.file)
+        pf0 = conv.load(a.file)
+        g = to_symbolic(pf0)
         pf = from_symbolic(g)
         print(f"{a.file}: {len(g.objects)} objects")
         for t, recs in g.tables.items():
             print(f"  {t}: {len(recs)}")
+        if a.file.suffix.lower() == ".hkx" and conv.backend == "native" and conv.exe:
+            from .hkx import binary
+            pf.classnames, pf.user_tag = getattr(pf0, "classnames", []), getattr(pf0, "user_tag", 0)
+            same = binary.write(pf, conv.db) == a.file.read_bytes()
+            print(f"  rebuilt byte-for-byte: {'yes' if same else 'no (content preserved, layout differs)'}")
         for w in g.warnings + pf.warnings:
             print(f"  warning: {w}")
         return 0

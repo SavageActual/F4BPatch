@@ -419,10 +419,16 @@ def _restore_tables(g: SymGraph):
     vr = list(t["vars"].values())
     put(sd, "variableNames", StrList(t["vars"]))
     put(gd, "variableInfos", StructList(col(vr, "info", Struct())))
-    if any(r.get("bound") is not None for r in vr):
-        put(gd, "variableBounds", StructList(col(vr, "bound", Struct())))
-    else:
-        put(gd, "variableBounds", StructList())
+    last = max((i for i, r in enumerate(vr) if r.get("bound") is not None), default=-1)
+    proto = next((r["bound"] for r in vr if r.get("bound") is not None), None)
+
+    def zero_like(v):
+        if isinstance(v, Struct):
+            return Struct((k, zero_like(x)) for k, x in v.items())
+        return "0"
+    put(gd, "variableBounds", StructList(
+        copy.deepcopy(r["bound"]) if r.get("bound") is not None else zero_like(proto)
+        for r in vr[:last + 1]))
     words, quads, variants = StructList(), TokList(), TokList()
     for r in vr:
         w = copy.deepcopy(r.get("word")) or Struct(value="0")

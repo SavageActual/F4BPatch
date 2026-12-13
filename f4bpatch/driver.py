@@ -28,17 +28,93 @@ def default_cache() -> Path:
     return Path(base) / "f4bpatch"
 
 
-class Converter:
-    """hkx <-> xml through HKXPack, with a cache of unpacked files."""
+GAME_EXES = ("Fallout4.exe", "CreationKit.exe")
 
-    def __init__(self, opts: Options):
+
+def find_game_exe(*candidates) -> Path | None:
+    """Fallout4.exe / CreationKit.exe in a game folder, its Data folder, or a direct path."""
+    for c in candidates:
+        if not c:
+            continue
+        p = Path(c)
+        if p.is_file() and p.suffix.lower() == ".exe":
+            return p
+        for folder in (p, p.parent):
+            for exe in GAME_EXES:
+                if (folder / exe).is_file():
+                    return folder / exe
+    return None
+
+
+class Converter:
+    """Loads and saves behaviour graphs (.hkx or .xml).
+
+    backend 'native' reads/writes .hkx itself, with Havok class layouts taken from
+    the user's Fallout4.exe (or CreationKit.exe); 'hkxpack' calls the external
+    HKXPack jar instead. In native mode HKXPack, if set, is a fallback for any
+    class the built-in layouts do not cover.
+    """
+
+    def __init__(self, opts: Options, game_hint=None):
+        self.opts = opts
+        self.backend = opts.converter or "native"
         self.tool, self.java = opts.hkxpack, opts.java or "java"
         self.cache = Path(opts.cache_dir) if opts.cache_dir else default_cache()
+        self.exe = find_game_exe(opts.game_dir, game_hint)
+        self._db = None
 
+    # ---- native
+    @property
+    def db(self):
+        if self._db is None:
+            from .hkx import reflect
+            if not self.exe:
+                raise RuntimeError("the built-in converter needs your Fallout 4 game folder "
+                                   "(Setup / --game) to read Havok class layouts from Fallout4.exe")
+            self._db = reflect.load_db(self.exe, self.cache)
+        return self._db
+
+    def load(self, path: Path) -> packfile.Packfile:
+        path = Path(path)
+        if path.suffix.lower() == ".xml":
+            return packfile.load(path)
+        if self.backend == "native":
+            from .hkx import binary
+            try:
+                return binary.read(path.read_bytes(), self.db)
+            except binary.HkxError as e:
+                if not self.tool:
+                    raise RuntimeError(f"{path.name}: {e}") from e
+        return packfile.load(self.to_xml(path))
+
+    def save(self, pf: packfile.Packfile, dest: Path, keep_xml=False):
+        dest = Path(dest)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if dest.suffix.lower() == ".xml":
+            packfile.save(pf, dest)
+            return
+        if keep_xml:
+            packfile.save(pf, dest.with_suffix(".xml"))
+        if self.backend == "native":
+            from .hkx import binary
+            try:
+                dest.write_bytes(binary.write(pf, self.db))
+                return
+            except binary.HkxError as e:
+                if not self.tool:
+                    raise RuntimeError(f"{dest.name}: {e}") from e
+        work = Path(tempfile.mkdtemp(prefix="f4bout_"))
+        try:
+            xml = work / (dest.stem + ".xml")
+            packfile.save(pf, xml)
+            self.to_hkx(xml, dest)
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
+    # ---- HKXPack (external)
     def _run(self, template, src: Path, want: Path):
         if not self.tool:
-            raise RuntimeError(f"{src.name}: reading or writing .hkx needs the HKXPack "
-                               "jar (set it in Setup / --hkxpack)")
+            raise RuntimeError(f"{src.name}: HKXPack is not set (Setup / --hkxpack)")
         cmd = template.format(java=self.java, tool=self.tool, src=src)
         r = subprocess.run(shlex.split(cmd, posix=os.name != "nt"), capture_output=True,
                            text=True, creationflags=_NO_WINDOW)
@@ -175,13 +251,14 @@ def plan(vanilla_meshes: Path, mods: list, opts: Options) -> Plan:
 # ------------------------------------------------------------------ merging
 
 def load_sym(path: Path, conv: Converter):
-    return to_symbolic(packfile.load(conv.to_xml(path)))
+    return to_symbolic(conv.load(path))
 
 
 def merge_job(job: GraphJob, out_dir: Path | None, opts: Options, conv: Converter,
               dry_run=False, out_file: Path | None = None) -> dict:
     symbolic.configure(opts.extra_event_fields, opts.extra_var_fields)
-    base_sym = load_sym(job.base, conv)
+    base_pf = conv.load(job.base)
+    base_sym = to_symbolic(base_pf)
     policy = "later" if opts.conflict_policy == "ask" else opts.conflict_policy
     m = Merger(base_sym, policy, opts.resolutions, job.rel,
                opts.honour_reorder, opts.prune_removed)
@@ -214,16 +291,9 @@ def merge_job(job: GraphJob, out_dir: Path | None, opts: Options, conv: Converte
     else:   # keep the original file name's case
         target = out_dir / Path(job.rel).parent / (Path(job.base).name.split(".")[0]
                                                     + "." + opts.output_format)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    if target.suffix.lower() == ".hkx":
-        xml = target.with_suffix(".xml") if opts.keep_xml else \
-            Path(tempfile.mkdtemp(prefix="f4bout_")) / (target.stem + ".xml")
-        packfile.save(pf, xml)
-        conv.to_hkx(xml, target)
-        if not opts.keep_xml:
-            shutil.rmtree(xml.parent, ignore_errors=True)
-    else:
-        packfile.save(pf, target)
+    pf.classnames = getattr(base_pf, "classnames", [])
+    pf.user_tag = getattr(base_pf, "user_tag", 0)
+    conv.save(pf, target, keep_xml=opts.keep_xml)
     if opts.export_patches and out_dir is not None:
         for label, patch in patches:
             pp = out_dir / "_patches" / _safe(label) / (job.rel + PATCH_SUFFIX)
@@ -240,7 +310,12 @@ def _safe(name: str) -> str:
 def run(vanilla_source: Path, mods: list, out_dir: Path, opts: Options, dry_run=False,
         log=print, progress=None, cancel=None) -> list:
     """Merge everything. mods: [(label, meshes folder)] lowest priority first."""
-    conv = Converter(opts)
+    conv = Converter(opts, game_hint=vanilla_source)
+    if conv.backend == "native":
+        if conv.exe:
+            log(f"Built-in converter: Havok layouts from {conv.exe.name}")
+        elif not opts.hkxpack:
+            log("No game folder set: .hkx files can't be read (set the game folder or HKXPack)")
     vanilla = resolve_vanilla(vanilla_source, opts, log)
     pl = plan(vanilla, mods, opts)
     log(f"{len(pl.jobs)} behaviour graph(s) to merge, {len(pl.skipped)} touched by one mod only")
@@ -293,7 +368,7 @@ def merge_files(base: Path, sources: list, out: Path, opts: Options | None = Non
                 report: Path | None = None, dry_run=False) -> dict:
     """Merge one graph. sources: [(label, path)] lowest priority first."""
     opts = opts or Options(output_format=Path(out).suffix.lstrip(".").lower() or "xml")
-    conv = Converter(opts)
+    conv = Converter(opts, game_hint=base)
     rep = merge_job(GraphJob(Path(base).stem, Path(base), list(sources)), None, opts, conv,
                     dry_run, out_file=Path(out))
     if report:

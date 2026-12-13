@@ -13,10 +13,11 @@ from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from . import __version__, mo2
-from .driver import default_cache, run
+from .driver import Converter, default_cache, find_game_exe, run
 from .options import CONFLICT_POLICIES, Options, load_settings, save_settings
 
 PAD = {"padx": 8, "pady": 3}
+CONVERTERS = {"native": "Built-in (reads Fallout4.exe) — recommended", "hkxpack": "HKXPack (external, needs Java)"}
 
 
 def friendly(where: str) -> str:
@@ -34,7 +35,7 @@ class App(tk.Tk):
         super().__init__()
         self.title(f"F4BPatch {__version__} — Fallout 4 Behaviour Merger")
         self.geometry("1100x760")
-        self.minsize(900, 640)
+        self.minsize(900, 700)
         style = ttk.Style(self)
         for theme in ("vista", "clam"):
             if theme in style.theme_names():
@@ -43,6 +44,7 @@ class App(tk.Tk):
         style.configure("Head.TLabel", font=("Segoe UI", 13, "bold"))
         style.configure("Hint.TLabel", foreground="#666")
         style.configure("Accent.TButton", font=("Segoe UI", 10, "bold"))
+        style.configure("Side.TButton", padding=(6, 1))
 
         s = load_settings()
         self.opts = Options.from_dict(s.get("options"))
@@ -69,6 +71,8 @@ class App(tk.Tk):
         ttk.Label(head, text="Merges behaviour graphs (.hkx) edited by several mods into one.",
                   style="Hint.TLabel").pack(side="left", padx=12)
 
+        self._bar = ttk.Frame(self)
+        self._bar.pack(side="bottom", fill="x", padx=12, pady=(0, 10))
         self.nb = ttk.Notebook(self)
         self.nb.pack(fill="both", expand=True, padx=12, pady=8)
         self.tab_setup, self.tab_opts = ttk.Frame(self.nb), ttk.Frame(self.nb)
@@ -81,8 +85,7 @@ class App(tk.Tk):
         self._build_conflicts()
         self._build_log()
 
-        bar = ttk.Frame(self)
-        bar.pack(fill="x", padx=12, pady=(0, 10))
+        bar = self._bar
         self.b_open = ttk.Button(bar, text="Open output", command=self._open_output)
         self.b_cancel = ttk.Button(bar, text="Cancel", command=self.cancel.set,
                                    state="disabled")
@@ -126,7 +129,7 @@ class App(tk.Tk):
         mods.rowconfigure(0, weight=1)
         cols = ("on", "name", "files", "path")
         self.tree = ttk.Treeview(mods, columns=cols, show="headings", selectmode="extended",
-                                 height=7)
+                                 height=3)
         for c, t, w in (("on", "Use", 50), ("name", "Mod", 260), ("files", "Graphs", 70),
                         ("path", "Meshes folder", 480)):
             self.tree.heading(c, text=t)
@@ -141,17 +144,16 @@ class App(tk.Tk):
         btns.grid(row=0, column=2, sticky="n", padx=8, pady=6)
         for text, cmd in (("Add mod folder…", self._add_mod),
                           ("Import MO2 profile…", self._import_mo2),
-                          (None, None),
                           ("Move up", lambda: self._move(-1)),
                           ("Move down", lambda: self._move(1)),
                           ("Enable / disable", self._toggle),
                           ("Remove", self._remove),
-                          (None, None),
                           ("Clear list", self._clear)):
             if text is None:
                 ttk.Separator(btns).pack(fill="x", pady=3)
             else:
-                ttk.Button(btns, text=text, command=cmd, width=20).pack(pady=1)
+                ttk.Button(btns, text=text, command=cmd, width=20,
+                           style="Side.TButton").pack(pady=1)
 
         out = ttk.LabelFrame(f, text="Output and tools")
         out.grid(row=2, column=0, sticky="ew", padx=8, pady=6)
@@ -160,16 +162,22 @@ class App(tk.Tk):
                        lambda: self._browse_dir(self.v_output),
                        "Use a Meshes folder inside a mod that loads after all behaviour mods, "
                        "e.g. MO2\\mods\\Behaviour Merge\\Meshes")
+        self.v_game = tk.StringVar()
         self.v_hkxpack = tk.StringVar()
         self.v_java = tk.StringVar()
-        self._path_row(out, 2, "HKXPack jar", self.v_hkxpack, self._browse_jar)
-        ttk.Label(out, text="Java").grid(row=3, column=0, sticky="w", **PAD)
+        self._path_row(out, 2, "Fallout 4 game folder", self.v_game,
+                       lambda: self._browse_dir(self.v_game),
+                       "The built-in .hkx converter reads Havok class layouts from Fallout4.exe "
+                       "(read only). Filled in from the Data folder automatically.")
+        self._path_row(out, 4, "HKXPack jar (optional)", self.v_hkxpack, self._browse_jar)
+        ttk.Label(out, text="Java (HKXPack only)").grid(row=5, column=0, sticky="w", **PAD)
         jf = ttk.Frame(out)
-        jf.grid(row=3, column=1, columnspan=2, sticky="ew")
-        ttk.Entry(jf, textvariable=self.v_java, width=40).pack(side="left", padx=8, pady=4)
+        jf.grid(row=5, column=1, columnspan=2, sticky="ew")
+        ttk.Entry(jf, textvariable=self.v_java, width=30).pack(side="left", padx=8, pady=4)
         ttk.Button(jf, text="Test tools", command=self._test_tools).pack(side="left")
-        ttk.Label(jf, text="HKXPack converts .hkx ⇄ .xml; it needs Java 8+.",
+        ttk.Label(jf, text="HKXPack is only needed if you pick it as the converter in Options.",
                   style="Hint.TLabel").pack(side="left", padx=8)
+        self.v_vanilla.trace_add("write", lambda *_: self._guess_game())
 
     def _build_options(self):
         f = self.tab_opts
@@ -203,11 +211,11 @@ class App(tk.Tk):
         m.grid(row=1, column=0, sticky="nsew", padx=8, pady=6)
         checks(m, [
             ("only_conflicting", "Only merge graphs touched by two or more mods",
-             "Single-mod graphs already work as-is; untick to rewrite them too."),
+             "Single-mod graphs already work as-is."),
             ("detect_moves", "Detect nodes a mod moved",
-             "A node re-parented by one mod still receives other mods' edits."),
+             "Moved nodes still receive other mods' edits."),
             ("honour_reorder", "Apply list re-ordering",
-             "Keep a mod's new order of states/children; other mods' additions stay."),
+             "Keep a mod's new order; other additions stay."),
             ("prune_removed", "Remove events/variables a mod deleted",
              "Only when nothing in the merged graph still uses them."),
         ])
@@ -226,13 +234,19 @@ class App(tk.Tk):
             ("write_report", "Write report files",
              "f4bpatch_report.txt / .json in the output folder."),
             ("export_patches", "Export each mod's changes as patch files",
-             "Small .f4bpatch.json files under _patches\\ for sharing or re-use."),
+             ".f4bpatch.json files under _patches\\."),
             ("keep_xml", "Keep merged .xml next to each .hkx", "Handy for debugging."),
         ])
 
         a = ttk.LabelFrame(f, text="Advanced")
         a.grid(row=2, column=0, columnspan=2, sticky="ew", padx=8, pady=6)
         a.columnconfigure(1, weight=1)
+        self.v_conv = tk.StringVar()
+        ttk.Label(a, text=".hkx converter").grid(row=0, column=0, sticky="w", **PAD)
+        ttk.Combobox(a, textvariable=self.v_conv, state="readonly", width=46,
+                     values=list(CONVERTERS.values())).grid(row=0, column=1, sticky="ew", **PAD)
+        ttk.Label(a, text="built-in needs no Java; HKXPack is the external tool",
+                  style="Hint.TLabel").grid(row=0, column=2, sticky="w", **PAD)
         self.v_evf, self.v_varf = tk.StringVar(), tk.StringVar()
         self.v_filter, self.v_cache = tk.StringVar(), tk.StringVar()
         rows = (("Extra event-index fields", self.v_evf,
@@ -242,14 +256,14 @@ class App(tk.Tk):
                 ("Archive filter", self.v_filter,
                  "which .hkx in the BA2s count as behaviour graphs (';'-separated)"),
                 ("Cache folder", self.v_cache, f"blank = {default_cache()}"))
-        for i, (label, var, hint) in enumerate(rows):
+        for i, (label, var, hint) in enumerate(rows, start=1):
             ttk.Label(a, text=label).grid(row=i, column=0, sticky="w", **PAD)
             ttk.Entry(a, textvariable=var).grid(row=i, column=1, sticky="ew", **PAD)
             ttk.Label(a, text=hint, style="Hint.TLabel").grid(row=i, column=2, sticky="w", **PAD)
-        ttk.Button(a, text="Clear cache", command=self._clear_cache).grid(
-            row=len(rows), column=0, sticky="w", **PAD)
-        ttk.Button(a, text="Reset options to defaults", command=self._reset_opts).grid(
-            row=len(rows), column=1, sticky="w", **PAD)
+        bf = ttk.Frame(a)
+        bf.grid(row=len(rows) + 1, column=0, columnspan=3, sticky="w")
+        ttk.Button(bf, text="Clear cache", command=self._clear_cache).pack(side="left", **PAD)
+        ttk.Button(bf, text="Reset options to defaults", command=self._reset_opts).pack(side="left", **PAD)
 
     def _build_conflicts(self):
         f = self.tab_conf
@@ -304,6 +318,8 @@ class App(tk.Tk):
         self.v_format.set(o.output_format)
         self.v_hkxpack.set(o.hkxpack)
         self.v_java.set(o.java)
+        self.v_game.set(o.game_dir)
+        self.v_conv.set(CONVERTERS.get(o.converter, CONVERTERS["native"]))
         self.v_evf.set(", ".join(o.extra_event_fields))
         self.v_varf.set(", ".join(o.extra_var_fields))
         self.v_filter.set(o.ba2_filter)
@@ -317,6 +333,8 @@ class App(tk.Tk):
             setattr(o, k, bool(v.get()))
         o.output_format = self.v_format.get() or "hkx"
         o.hkxpack, o.java = self.v_hkxpack.get().strip(), self.v_java.get().strip() or "java"
+        o.game_dir = self.v_game.get().strip()
+        o.converter = {v: k for k, v in CONVERTERS.items()}.get(self.v_conv.get(), "native")
         split = lambda s: [x.strip() for x in s.split(",") if x.strip()]  # noqa: E731
         o.extra_event_fields, o.extra_var_fields = split(self.v_evf.get()), split(self.v_varf.get())
         o.ba2_filter = self.v_filter.get().strip() or Options().ba2_filter
@@ -444,20 +462,44 @@ class App(tk.Tk):
         if f:
             self.v_hkxpack.set(os.path.normpath(f))
 
-    def _test_tools(self):
-        java = self.v_java.get().strip() or "java"
-        try:
-            r = subprocess.run([java, "-version"], capture_output=True, text=True, timeout=20,
-                               creationflags=0x08000000 if os.name == "nt" else 0)
-            jv = (r.stderr or r.stdout).strip().splitlines()[0]
-        except (OSError, subprocess.SubprocessError, IndexError) as e:
-            messagebox.showerror("Java", f"Java could not be started ({e}).\n"
-                                         "Install Java 8 or newer, or enter the path to java.exe.")
+    def _guess_game(self):
+        if self.v_game.get().strip():
             return
+        exe = find_game_exe(self.v_vanilla.get().strip())
+        if exe:
+            self.v_game.set(str(exe.parent))
+
+    def _test_tools(self):
+        self._vars_into_opts()
+        lines = []
+        exe = find_game_exe(self.opts.game_dir, self.v_vanilla.get().strip())
+        if exe:
+            try:
+                self.config(cursor="watch")
+                self.update()
+                conv = Converter(self.opts, game_hint=self.v_vanilla.get().strip())
+                db = conv.db
+                lines.append(f"Built-in converter: ready — {len(db.classes)} classes and "
+                             f"{len(db.structs)} structs read from {exe.name}")
+            except Exception as e:  # report, don't crash
+                lines.append(f"Built-in converter: FAILED — {e}")
+            finally:
+                self.config(cursor="")
+        else:
+            lines.append("Built-in converter: game folder not set (needs Fallout4.exe)")
         jar = self.v_hkxpack.get().strip()
-        ok = jar and Path(jar).is_file()
-        messagebox.showinfo("Tools", f"Java: {jv}\nHKXPack: "
-                                     f"{'found' if ok else 'NOT set — needed for .hkx files'}")
+        if jar:
+            java = self.v_java.get().strip() or "java"
+            try:
+                r = subprocess.run([java, "-version"], capture_output=True, text=True, timeout=20,
+                                   creationflags=0x08000000 if os.name == "nt" else 0)
+                jv = (r.stderr or r.stdout).strip().splitlines()[0]
+                lines.append(f"HKXPack: {'found' if Path(jar).is_file() else 'jar not found'}; Java: {jv}")
+            except (OSError, subprocess.SubprocessError, IndexError) as e:
+                lines.append(f"HKXPack: Java could not be started ({e})")
+        else:
+            lines.append("HKXPack: not set (optional)")
+        messagebox.showinfo("Tools", "\n".join(lines))
 
     def _clear_cache(self):
         c = Path(self.v_cache.get().strip()) if self.v_cache.get().strip() else default_cache()
@@ -529,6 +571,12 @@ class App(tk.Tk):
             errs.append("Add at least one behaviour mod.")
         if not dry_run and not self.v_output.get():
             errs.append("Choose an output folder.")
+        if self.opts.converter == "native" and not find_game_exe(self.opts.game_dir,
+                                                                 self.v_vanilla.get()):
+            errs.append("Set the Fallout 4 game folder (Setup) — the built-in converter reads "
+                        "Fallout4.exe. Or choose HKXPack as the converter in Options.")
+        elif self.opts.converter == "hkxpack" and not self.opts.hkxpack:
+            errs.append("Set the HKXPack jar (Setup), or use the built-in converter.")
         if errs:
             messagebox.showwarning("Not ready", "\n".join(errs))
         return not errs

@@ -321,8 +321,7 @@ class Merger:
                 continue                       # an earlier mod already added it
             pos = 0 if anchor is None else next(
                 (n + 1 for n, (j, _) in enumerate(keep) if j == anchor), len(keep))
-            while pos < len(keep) and keep[pos][0] not in base_ids and anchor is not None \
-                    and keep[pos][0] != i:
+            while pos < len(keep) and keep[pos][0] not in base_ids and keep[pos][0] != i:
                 pos += 1                       # keep earlier mods' additions first
             keep.insert(pos, (i, uncanon(c)))
             self.log.append(f"{mod}: + {key}.{p}")
@@ -341,10 +340,18 @@ class Merger:
                     for p, v in n["params"]["$o"].items():
                         self._owner[(key, p)] = (mod, json.dumps(v, sort_keys=True))
                     self.log.append(f"{mod}: added {key}")
-                else:                          # two mods add the same object
+                else:                          # two mods add the same object: merge it
+                    cur_params = self.g.objects[key].params
                     for p, v in n["params"]["$o"].items():
-                        if self._claim((key, p), mod, v, f"{key}.{p}"):
-                            self.g.objects[key].params[p] = uncanon(v)
+                        val = uncanon(v)
+                        cur = cur_params.get(p)
+                        if isinstance(cur, (TokList, StructList)) and \
+                                _list_merge_ok(type(val)(), val):
+                            ops = _diff_list(type(val)(), val, p)
+                            if ops:
+                                self._apply_list(key, p, ops, mod)
+                        elif self._claim((key, p), mod, v, f"{key}.{p}"):
+                            cur_params[p] = val
                 continue
             if key not in self.g.objects:
                 self.log.append(f"{mod}: edits to {key} skipped (object removed earlier)")

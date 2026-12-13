@@ -92,12 +92,14 @@ def _parse_param(el):
         return TokList(_tok(t) for t in _TOKEN.findall(el.text or ""))
     if children and children[0].tag == "hkobject":
         return _parse_struct(children[0])
-    text = (el.text or "").strip()
+    raw = el.text or ""
+    text = raw.strip()
     if text.startswith("#") and " " not in text:
         return Ref(text)
     if text == "null":
         return Ref(None)
-    return text
+    # pretty-printed values start with a line break; anything else is kept exactly
+    return text if raw[:1] in ("\n", "\r") or raw[:2] == "\t\t" else raw
 
 
 def _parse_struct(el) -> Struct:
@@ -123,6 +125,11 @@ def load(path) -> Packfile:
 
 # ----------------------------------------------------------------- writing
 
+def _esc(text: str) -> str:
+    """XML-escape, keeping CR/LF/TAB exact (XML parsers normalise raw line breaks)."""
+    return escape(text).replace("\r", "&#13;").replace("\n", "&#10;").replace("\t", "&#9;")
+
+
 def _fmt_tok(t):
     if isinstance(t, Ref):
         return t.target if t.target is not None else "null"
@@ -134,7 +141,7 @@ def _write_value(out, name, v, ind):
     n = escape(name, {'"': "&quot;"})
     if isinstance(v, StrList):
         out.append(f'{pad}<hkparam name="{n}" numelements="{len(v)}">')
-        out.extend(f"{pad}\t<hkcstring>{escape(s)}</hkcstring>" for s in v)
+        out.extend(f"{pad}\t<hkcstring>{_esc(s)}</hkcstring>" for s in v)
         out.append(f"{pad}</hkparam>")
     elif isinstance(v, StructList):
         out.append(f'{pad}<hkparam name="{n}" numelements="{len(v)}">')
@@ -148,14 +155,14 @@ def _write_value(out, name, v, ind):
             toks = [_fmt_tok(t) for t in v]
             lines = [" ".join(toks[i:i + 16]) for i in range(0, len(toks), 16)]
             out.append(f'{pad}<hkparam name="{n}" numelements="{len(v)}">')
-            out.extend(f"{pad}\t{escape(line)}" for line in lines)
+            out.extend(f"{pad}\t{_esc(line)}" for line in lines)
             out.append(f"{pad}</hkparam>")
     elif isinstance(v, Struct):
         out.append(f'{pad}<hkparam name="{n}">')
         _write_struct(out, v, ind + 1)
         out.append(f"{pad}</hkparam>")
     else:
-        out.append(f'{pad}<hkparam name="{n}">{escape(_fmt_tok(v))}</hkparam>')
+        out.append(f'{pad}<hkparam name="{n}">{_esc(_fmt_tok(v))}</hkparam>')
 
 
 def _write_struct(out, s, ind):
