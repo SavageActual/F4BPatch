@@ -122,8 +122,8 @@ class App(tk.Tk):
                        "Point at Fallout 4\\Data and vanilla graphs are read straight from "
                        "the game archives (cached), or at a folder of extracted vanilla files.")
 
-        mods = ttk.LabelFrame(f, text="Behaviour mods — lowest priority at the top, "
-                                      "last one wins conflicts")
+        mods = ttk.LabelFrame(f, text="Behaviour mods (load order, top first) — all are "
+                                      "combined; order only breaks a tie on a clashing value")
         mods.grid(row=1, column=0, sticky="nsew", padx=8, pady=6)
         mods.columnconfigure(0, weight=1)
         mods.rowconfigure(0, weight=1)
@@ -185,16 +185,16 @@ class App(tk.Tk):
         f.columnconfigure(1, weight=1)
         self.ov = {}
 
-        c = ttk.LabelFrame(f, text="When two mods change the same value")
+        c = ttk.LabelFrame(f, text="True clashes only: two mods set one field to different values")
         c.grid(row=0, column=0, columnspan=2, sticky="ew", padx=8, pady=6)
         self.v_policy = tk.StringVar()
         cb = ttk.Combobox(c, textvariable=self.v_policy, state="readonly", width=40,
                           values=list(CONFLICT_POLICIES.values()))
         cb.grid(row=0, column=0, sticky="w", **PAD)
         ttk.Label(c, style="Hint.TLabel", wraplength=560, justify="left", text=(
-            "Added states, transitions, events and variables from every mod are always kept. "
-            "A conflict is only two mods setting the same field to different values. "
-            "'Ask me' analyses first and lets you pick each winner on the Conflicts tab."
+            "Everything else is combined: every mod's states, transitions, events, variables "
+            "and bindings, and edits to different fields of the same node (even single flag "
+            "bits). Only one field given two different values needs a tiebreak."
         )).grid(row=0, column=1, sticky="w", **PAD)
 
         def checks(frame, items):

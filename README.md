@@ -29,7 +29,7 @@ F4BPatch reads and writes `.hkx` files itself, so **you don't need Java or HKXPa
 
 | Option | Effect |
 |---|---|
-| Conflict policy | **Later mod wins** (load order) · **Earlier mod wins** · **Ask me**: analyses first, then you pick each winner on the Conflicts tab · **Stop on any conflict**: writes nothing for a graph that has an unresolved conflict |
+| Clash tiebreak | Only for a *true clash* (two mods set one field to two different values; see below): **later mod** · **earlier mod** · **ask me** (pick each winner on the Conflicts tab) · **stop** (write nothing for that graph) |
 | Only merge graphs touched by 2+ mods | Untick to rewrite single-mod graphs as well |
 | Detect nodes a mod moved | A node one mod moves to a new parent still gets other mods' edits |
 | Apply list re-ordering | Keeps a mod's new order for states, children or modifiers, without losing other mods' additions |
@@ -112,10 +112,15 @@ If a mod uses a Havok class that never appears in vanilla, the built-in converte
    - changed fields
    - element-wise list changes (insert after an anchor / remove / modify / re-order). Transitions are matched by *event + target state*, bindings by `memberPath`, and notify events by `id`.
    - added, changed or deleted events and variables
-5. **Merge in load order:**
-   - All mods' additions are kept, and later mods' additions go after earlier mods' at the same spot.
-   - Removals only take out what that mod removed.
-   - When two mods set the same field to different values, the conflict policy or your choice decides, and the conflict is reported.
+5. **Combine everything, field by field.** Each change is applied at the smallest level it touches:
+   - **Lists** (states, transitions, children, modifiers, triggers, bindings, …): every mod's additions are kept. Later mods' additions go after earlier mods' at the same spot, and removals only take out what that mod removed.
+   - **Structs** (a transition, an event, a binding, an interval): each field separately. One mod changing a transition's priority and another its condition both apply.
+   - **Flags**: bit by bit, so two mods setting different flags on one transition combine.
+   - **Number arrays** (e.g. bone weights): element by element.
+   - **Events and variables**: added names are unioned, and changed records merge field by field.
+   - Two mods making the *same* change isn't a conflict.
+
+   A **true clash** happens only when two mods set the very same leaf value (one field, one array element or one bit) to different values. One slot can't hold both, so the tiebreak option or your per-clash choice decides, and the report lists every clash. Load order matters for nothing else.
 6. **Rebuild:**
    - Where new states share a `stateId`, the later one is renumbered and every transition that targets it (including from parent state machines) is updated.
    - New events and variables are appended after the vanilla ones, so vanilla indices never move. All tables are rebuilt.

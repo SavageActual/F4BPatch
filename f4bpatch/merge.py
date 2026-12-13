@@ -175,7 +175,7 @@ def _diff_list(b, m, pname):
         if i not in bset:
             ops["insert"].append([mi[idx - 1] if idx else None, i, canon(item)])
         elif not same(bmap[i], item):
-            ops["modify"].append([i, canon(item)])
+            ops["modify"].append([i, _diff_value(bmap[i], item, pname)])
     kept_in_mod = [i for i in mi if i in bset]
     if kept_in_mod != [i for i in bi if i in mset]:
         ops["order"] = kept_in_mod          # mod re-ordered vanilla elements
@@ -185,18 +185,49 @@ def _diff_list(b, m, pname):
     return ops
 
 
+def _is_int(v):
+    if not isinstance(v, str):
+        return False
+    try:
+        int(v)
+        return True
+    except ValueError:
+        return False
+
+
+def _diff_value(bv, mv, p):
+    """Smallest change that turns bv into mv, field by field:
+       list ops for lists, per-field for structs, per-bit for *flags, per-element
+       for number arrays, and a plain 'set' only for a single leaf value."""
+    if bv is not None and same(bv, mv):
+        return None
+    if _list_merge_ok(bv, mv):
+        ops = _diff_list(bv, mv, p)
+        return {"list": ops} if ops else None
+    if isinstance(mv, Struct) and (isinstance(bv, Struct) or bv is None):
+        bv = bv if isinstance(bv, Struct) else Struct()
+        fields = {}
+        for k, v in mv.items():
+            c = _diff_value(bv.get(k), v, k)
+            if c:
+                fields[k] = c
+        return {"fields": fields} if fields else None
+    if "flags" in p.lower() and _is_int(bv) and _is_int(mv):
+        b, m = int(bv), int(mv)
+        return {"bits": [m & ~b, b & ~m]}
+    if isinstance(bv, TokList) and isinstance(mv, TokList) and len(bv) == len(mv) and \
+            not any(isinstance(x, Ref) for x in list(bv) + list(mv)):
+        return {"elems": {str(i): canon(y) for i, (x, y) in enumerate(zip(bv, mv))
+                          if not same(x, y)}}
+    return {"set": canon(mv)}
+
+
 def _diff_params(bp, mp):
     changes = {}
     for p, mv in mp.items():
-        bv = bp.get(p)
-        if bv is not None and same(bv, mv):
-            continue
-        if _list_merge_ok(bv, mv):
-            ops = _diff_list(bv, mv, p)
-            if ops:
-                changes[p] = {"list": ops}
-        else:
-            changes[p] = {"set": canon(mv)}
+        c = _diff_value(bp.get(p), mv, p)
+        if c:
+            changes[p] = c
     return changes
 
 
@@ -206,9 +237,9 @@ def _diff_table(bt, mt):
         if name not in bt:
             out[name] = {"add": {k: canon(v) for k, v in rec.items()}}
         else:
-            ch = {k: canon(v) for k, v in rec.items() if not same(bt[name].get(k), v)}
+            ch = {k: c for k, v in rec.items() if (c := _diff_value(bt[name].get(k), v, k))}
             if ch:
-                out[name] = {"change": ch}
+                out[name] = {"delta": ch}
     for name in bt:
         if name not in mt:
             out[name] = {"remove": True}
@@ -218,7 +249,7 @@ def _diff_table(bt, mt):
 def extract(base: SymGraph, mod: SymGraph, name: str = "mod", detect_moves=True) -> dict:
     mod = copy.deepcopy(mod)
     notes = reconcile_moves(base, mod) if detect_moves else []
-    patch = {"format": "f4bpatch/1", "name": name, "objects": {}, "tables": {},
+    patch = {"format": "f4bpatch/2", "name": name, "objects": {}, "tables": {},
              "warnings": list(mod.warnings), "notes": notes}
     for key, mo in mod.objects.items():
         bo = base.objects.get(key)
@@ -291,31 +322,78 @@ class Merger:
         c["resolved"] = bool(chosen)
         return apply
 
-    def _apply_list(self, key, p, ops, mod):
-        obj = self.g.objects[key]
-        cur = obj.params.get(p)
+    def _record(self, where, value, mod):
+        """Mark every leaf of a newly added value as owned by mod."""
+        if isinstance(value, dict) and "$o" in value:
+            for k, v in value["$o"].items():
+                self._record(where + (k,), v, mod)
+        self._owner[where] = (mod, json.dumps(value, sort_keys=True))
+
+    def _apply_change(self, holder, name, c, where, desc, mod, base_holder=None):
+        """Apply one change (from _diff_value) to holder[name], claiming only the leaves
+        it actually touches, so edits to different fields never conflict."""
+        if not isinstance(c, dict) or not ({"set", "fields", "bits", "elems", "list"} & set(c)):
+            c = {"set": c}                     # older patch files: a whole value
+        cur = holder.get(name)
+        base_val = base_holder.get(name) if isinstance(base_holder, dict) else None
+        if "set" in c:
+            if self._claim(where, mod, c["set"], desc):
+                holder[name] = uncanon(c["set"])
+        elif "fields" in c:
+            if not isinstance(cur, Struct):
+                cur = Struct()
+                holder[name] = cur
+            for k, cc in c["fields"].items():
+                self._apply_change(cur, k, cc, where + (k,), f"{desc}.{k}", mod,
+                                   base_val if isinstance(base_val, Struct) else None)
+        elif "bits" in c:
+            add, clear = c["bits"]
+            val = int(cur) if _is_int(cur) else 0
+            for b in range(64):
+                bit = 1 << b
+                if (add | clear) & bit:
+                    on = bool(add & bit)
+                    if self._claim(where + (f"bit{b}",), mod, on, f"{desc} bit {b}"):
+                        val = (val | bit) if on else (val & ~bit)
+            holder[name] = str(val)
+        elif "elems" in c:
+            cur = TokList(cur) if isinstance(cur, TokList) else TokList()
+            for i, v in c["elems"].items():
+                i = int(i)
+                if i < len(cur) and self._claim(where + (i,), mod, v, f"{desc}[{i}]"):
+                    cur[i] = uncanon(v)
+            holder[name] = cur
+        else:
+            self._apply_list(holder, name, c["list"], mod, where, desc, base_val)
+
+    def _apply_list(self, holder, p, ops, mod, where, desc, base_list):
+        cur = holder.get(p)
         if not isinstance(cur, (TokList, StructList)):
             cur = TokList()
         cur = (StructList if ops["kind"] == "structs" else TokList)(cur)
-        base_obj = self.base.objects.get(key)
-        base_ids = set(_ident_list(base_obj.params.get(p, []), p)) if base_obj else set()
+        base_ids = set(_ident_list(base_list, p)) if isinstance(base_list, (TokList, StructList)) else set()
+        base_items = dict(zip(_ident_list(base_list, p), base_list)) if base_ids else {}
 
         ids = _ident_list(cur, p)
         rm = set(ops["remove"])
         keep = [(i, x) for i, x in zip(ids, cur) if i not in rm]
         for i, c in ops["modify"]:
             for n, (j, x) in enumerate(keep):
-                if j == i and self._claim((key, p, i), mod, c, f"{key}.{p}[{i}]"):
-                    keep[n] = (j, uncanon(c))
+                if j != i:
+                    continue
+                box = {"_": x}
+                self._apply_change(box, "_", c, where + (i,), f"{desc}[{i}]", mod,
+                                   {"_": base_items.get(i)})
+                keep[n] = (j, box["_"])
         order = ops.get("order")
         if order and self.honour_reorder and \
-                self._claim((key, p, "@order"), mod, order, f"{key}.{p} (order)"):
+                self._claim(where + ("@order",), mod, order, f"{desc} (order)"):
             rank = {i: n for n, i in enumerate(order)}
             slots = [n for n, (j, _) in enumerate(keep) if j in rank]
             items = sorted((keep[n] for n in slots), key=lambda e: rank[e[0]])
             for n, e in zip(slots, items):
                 keep[n] = e
-            self.log.append(f"{mod}: re-ordered {key}.{p}")
+            self.log.append(f"{mod}: re-ordered {desc}")
         for anchor, i, c in ops["insert"]:
             if any(j == i for j, _ in keep):
                 continue                       # an earlier mod already added it
@@ -324,8 +402,9 @@ class Merger:
             while pos < len(keep) and keep[pos][0] not in base_ids and keep[pos][0] != i:
                 pos += 1                       # keep earlier mods' additions first
             keep.insert(pos, (i, uncanon(c)))
-            self.log.append(f"{mod}: + {key}.{p}")
-        obj.params[p] = type(cur)(x for _, x in keep)
+            self._record(where + (i,), c, mod)
+            self.log.append(f"{mod}: + {desc}")
+        holder[p] = type(cur)(x for _, x in keep)
 
     def apply(self, patch: dict, mod: str | None = None):
         mod = mod or patch.get("name", "mod")
@@ -338,30 +417,29 @@ class Merger:
                         self.log.append(f"{mod}: replaced {key} with a {n['cls']}")
                     self.g.objects[key] = SymObj(n["cls"], n["sig"], uncanon(n["params"]))
                     for p, v in n["params"]["$o"].items():
-                        self._owner[(key, p)] = (mod, json.dumps(v, sort_keys=True))
+                        self._record((key, p), v, mod)
                     self.log.append(f"{mod}: added {key}")
                 else:                          # two mods add the same object: merge it
                     cur_params = self.g.objects[key].params
                     for p, v in n["params"]["$o"].items():
                         val = uncanon(v)
                         cur = cur_params.get(p)
-                        if isinstance(cur, (TokList, StructList)) and \
-                                _list_merge_ok(type(val)(), val):
-                            ops = _diff_list(type(val)(), val, p)
-                            if ops:
-                                self._apply_list(key, p, ops, mod)
-                        elif self._claim((key, p), mod, v, f"{key}.{p}"):
-                            cur_params[p] = val
+                        if isinstance(val, (TokList, StructList)) and _list_merge_ok(type(val)(), val):
+                            c = {"list": _diff_list(type(val)(), val, p)} if len(val) else None
+                        else:
+                            c = _diff_value(None, val, p)
+                            if c and "bits" not in c and not isinstance(val, Struct):
+                                c = {"set": v}
+                        if c:
+                            self._apply_change(cur_params, p, c, (key, p), f"{key}.{p}", mod, {})
                 continue
             if key not in self.g.objects:
                 self.log.append(f"{mod}: edits to {key} skipped (object removed earlier)")
                 continue
+            base_obj = self.base.objects.get(key)
             for p, c in ch["params"].items():
-                if "set" in c:
-                    if self._claim((key, p), mod, c["set"], f"{key}.{p}"):
-                        self.g.objects[key].params[p] = uncanon(c["set"])
-                else:
-                    self._apply_list(key, p, c["list"], mod)
+                self._apply_change(self.g.objects[key].params, p, c, (key, p), f"{key}.{p}", mod,
+                                   base_obj.params if base_obj else None)
         for t, entries in patch.get("tables", {}).items():
             table = self.g.tables.setdefault(t, {})
             for name, c in entries.items():
@@ -371,7 +449,21 @@ class Merger:
                     table[name] = {k: uncanon(v) for k, v in c["add"].items()}
                     self.log.append(f"{mod}: new {t[:-1]} '{name}'")
                     for k, v in c["add"].items():
-                        self._owner[(t, name, k)] = (mod, json.dumps(v, sort_keys=True))
+                        self._record((t, name, k), v, mod)
+                elif "delta" in c:
+                    rec = table.setdefault(name, {})
+                    base_rec = self.base.tables.get(t, {}).get(name, {})
+                    for k, cc in c["delta"].items():
+                        self._apply_change(rec, k, cc, (t, name, k), f"{t}['{name}'].{k}", mod,
+                                           base_rec)
+                elif "add" in c:                   # two mods add the same event/variable
+                    rec = table[name]
+                    for k, v in c["add"].items():
+                        cc = _diff_value(None, uncanon(v), k)
+                        if cc and "bits" not in cc and "fields" not in cc:
+                            cc = {"set": v}
+                        if cc:
+                            self._apply_change(rec, k, cc, (t, name, k), f"{t}['{name}'].{k}", mod, {})
                 else:
                     for k, v in c.get("change", c.get("add", {})).items():
                         if self._claim((t, name, k), mod, v, f"{t}['{name}'].{k}"):

@@ -6,11 +6,11 @@ import os
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
-CONFLICT_POLICIES = {
-    "later": "Later mod wins (load order)",
-    "earlier": "Earlier mod wins",
-    "ask": "Ask me (review conflicts first)",
-    "strict": "Stop on any conflict",
+CONFLICT_POLICIES = {   # only used for a true clash: two mods, one field, two values
+    "later": "Tiebreak: later mod in load order",
+    "earlier": "Tiebreak: earlier mod in load order",
+    "ask": "Ask me for each clash",
+    "strict": "Stop if anything clashes",
 }
 
 

@@ -83,3 +83,32 @@ def test_merge_two_mods_of_raider_root_behavior(vanilla, conv, tmp_path):
     # vanilla content untouched: every vanilla event keeps its index
     vsd = next(o for o in base.objects.values() if o.cls == "hkbBehaviorGraphStringData").params
     assert events[:len(vsd["eventNames"])] == list(vsd["eventNames"])
+
+
+def test_two_mods_editing_one_vanilla_transition_combine(vanilla, conv, tmp_path):
+    import copy
+    src = vanilla / "Actors/Character/Behaviors/RaiderRootBehavior.hkx"
+    base = conv.load(src)
+    arr_id = next(k for k, o in base.objects.items()
+                  if o.cls == "hkbStateMachineTransitionInfoArray" and o.params["transitions"])
+
+    def edit(fn):
+        pf = copy.deepcopy(base)
+        fn(pf.objects[arr_id].params["transitions"][0])
+        return pf
+    a = edit(lambda t: t.update(priority="7"))
+    b = edit(lambda t: t.update(flags=str(int(t["flags"]) | 0x4000)))
+    pa, pb = tmp_path / "A" / src.name, tmp_path / "B" / src.name
+    conv.save(a, pa)
+    conv.save(b, pb)
+    out = tmp_path / "out" / src.name
+    rep = merge_files(src, [("A", pa), ("B", pb)], out,
+                      Options(game_dir=GAME, cache_dir=str(conv.cache), output_format="hkx"))
+    assert rep["conflicts"] == [] and "error" not in rep
+    m = conv.load(out)
+    vt = base.objects[arr_id].params["transitions"][0]
+    hits = [t for o in m.objects.values() if o.cls == "hkbStateMachineTransitionInfoArray"
+            for t in o.params["transitions"]
+            if t["eventId"] == vt["eventId"] and t["toStateId"] == vt["toStateId"]
+            and t["priority"] == "7"]
+    assert hits and int(hits[0]["flags"]) == int(vt["flags"]) | 0x4000
